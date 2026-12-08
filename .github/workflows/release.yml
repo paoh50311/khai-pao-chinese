@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release version tag (e.g. v1.0.0)'
+        description: 'Release version tag (e.g. v1.0.1)'
         required: true
-        default: 'v1.0.0'
+        default: 'v1.0.1'
 
 permissions:
   contents: write
@@ -34,7 +34,7 @@ jobs:
             TAG="$REF_NAME"
           fi
           if [ -z "$TAG" ]; then
-            TAG="v1.0.0"
+            TAG="v1.0.1"
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "Release tag: ${TAG}"
@@ -43,6 +43,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+
+      - name: Set up Java 17 (for Android APK)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
 
       - name: Install dependencies
         run: |
@@ -62,7 +68,7 @@ jobs:
           RELEASE_TAG: ${{ steps.meta.outputs.tag }}
         run: npm run export:data
 
-      - name: Package downloadable release archives
+      - name: Package web & phrasebook archives
         env:
           TAG: ${{ steps.meta.outputs.tag }}
         run: |
@@ -80,19 +86,89 @@ jobs:
           fi
           chmod +x out/app-bundle/start.sh
 
-          # 1. Ready-to-run full app ZIP (Windows / Mac / Linux / Android Termux)
+          # Ready-to-run full app ZIP (Windows / Mac / Linux / Android Termux)
           (cd out && zip -r "khai-pao-chinese-app-${TAG}.zip" app-bundle)
 
-          # 2. Static web frontend ZIP (GitHub Pages / Netlify / Vercel)
+          # Static web frontend ZIP (GitHub Pages / Netlify / Vercel)
           (cd dist && zip -r "../out/khai-pao-chinese-static-web-${TAG}.zip" .)
 
-          # 3. Direct offline phrasebook files (1-tap open on phone or Excel)
+          # Direct offline phrasebook files
           cp release-assets/khai-pao-chinese-offline-book.html "out/khai-pao-chinese-offline-book-${TAG}.html"
           cp release-assets/khai-pao-chinese-phrasebook.json "out/khai-pao-chinese-phrasebook-${TAG}.json"
           cp release-assets/khai-pao-chinese-phrasebook.csv "out/khai-pao-chinese-phrasebook-${TAG}.csv"
 
-          # 4. SHA256 checksums
+      - name: Build Android APK (Capacitor)
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          RUN_NUM: ${{ github.run_number }}
+          CI: 'true'
+        run: |
+          # Ensure Android SDK licenses are accepted
+          if [ -n "${ANDROID_HOME:-}" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          fi
+
+          # Install Capacitor 6 temporarily (keeps repo & web ZIP clean)
+          npm install --no-save --no-audit --no-fund --legacy-peer-deps \
+            @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+
+          rm -rf android
+          npx cap add android
+          npx cap copy android
+
+          # Inject native Android TextToSpeech bridge for instant offline Chinese voice
+          cp scripts/android/MainActivity.java android/app/src/main/java/com/khaipao/chinese/MainActivity.java
+
+          # Configure AndroidManifest TTS query, versionCode/versionName, and warm amber icon background
+          python3 - <<'PY'
+          import os, re
+          tag = os.environ.get("TAG", "v1.0.1")
+          version_name = tag.lstrip("v") or "1.0.1"
+          version_code = max(1, int(os.environ.get("RUN_NUM", "1")))
+
+          gradle_path = "android/app/build.gradle"
+          with open(gradle_path, "r", encoding="utf-8") as f:
+              g = f.read()
+          g = re.sub(r"versionCode\s+\d+", f"versionCode {version_code}", g, count=1)
+          g = re.sub(r'versionName\s+"[^"]*"', f'versionName "{version_name}"', g, count=1)
+          with open(gradle_path, "w", encoding="utf-8") as f:
+              f.write(g)
+
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path, "r", encoding="utf-8") as f:
+              m = f.read()
+          if "android.intent.action.TTS_SERVICE" not in m:
+              query_block = (
+                  "    <queries>\n"
+                  "        <intent>\n"
+                  "            <action android:name=\"android.intent.action.TTS_SERVICE\" />\n"
+                  "        </intent>\n"
+                  "    </queries>\n"
+                  "</manifest>"
+              )
+              m = m.replace("</manifest>", query_block, 1)
+          with open(manifest_path, "w", encoding="utf-8") as f:
+              f.write(m)
+
+          bg_path = "android/app/src/main/res/values/ic_launcher_background.xml"
+          if os.path.exists(bg_path):
+              with open(bg_path, "r", encoding="utf-8") as f:
+                  b = f.read()
+              b = re.sub(r"#[0-9A-Fa-f]{6}", "#F59E2D", b)
+              with open(bg_path, "w", encoding="utf-8") as f:
+                  f.write(b)
+          PY
+
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+          cd ..
+
+          cp android/app/build/outputs/apk/debug/app-debug.apk "out/khai-pao-chinese-${TAG}.apk"
+
+          # Generate SHA256 checksums for all release assets
           (cd out && sha256sum \
+            "khai-pao-chinese-${TAG}.apk" \
             "khai-pao-chinese-offline-book-${TAG}.html" \
             "khai-pao-chinese-app-${TAG}.zip" \
             "khai-pao-chinese-static-web-${TAG}.zip" \
@@ -111,23 +187,24 @@ jobs:
           generate_release_notes: true
           body: |
             ## Khai Pao · တရုတ်စကား (${{ steps.meta.outputs.tag }})
-            ပအိုဝ်ႏ (`ပအိုဝ်ႏအငဝ်းထန်ႏ`) နှင့် မြန်မာ (`မြန်မာအသံထွက်`) နှစ်ဘာသာဖြင့် တရုတ်စကား လေ့လာရန် ဆော့ဝဲနှင့် စကားစုစာအုပ်။
+            ပအိုဝ်ႏ (`ပအိုဝ်ႏအငဝ်းထန်ႏ`) နှင့် မြန်မာ (`မြန်မာအသံထွက်`) နှစ်ဘာသာဖြင့် တရုတ်စကား လေ့လာရန် ဆော့ဝဲ (ဖန်ဆင်ꩻသား · **ခွန်အေးထွန်း**)။
 
             ### ဘယ်ဖိုင်ကို ဒေါင်းလုဒ်ဆွဲရမလဲ? (Easy Download Guide)
             | ဖိုင်အမည် | အသုံးပြုပုံ |
             | --- | --- |
-            | **`khai-pao-chinese-offline-book-${{ steps.meta.outputs.tag }}.html`** | **ဖုန်း / ကွန်ပျူတာ ၁ ချက်နှိပ်တန်းဖွင့် (No install!)** — အင်တာနက်မလိုဘဲ စကားလုံးနှင့် စကားစုအားလုံး ရှာဖတ်·အသံနားထောင်နိုင်သည်။ |
-            | **`khai-pao-chinese-app-${{ steps.meta.outputs.tag }}.zip`** | **ဆော့ဝဲအပြည့်အစုံ (Full App + AI Tutor + Quiz)** — Zip ဖြည်ပြီး Windows တွင် `start.bat` (သို့) Mac/Linux/Termux တွင် `./start.sh` နှိပ်ဖွင့်ပါ။ |
-            | **`khai-pao-chinese-static-web-${{ steps.meta.outputs.tag }}.zip`** | **Website တင်ရန် (Static Web)** — Netlify / Vercel / GitHub Pages တွင် တိုက်ရိုက်တင်သုံးနိုင်သည်။ |
-            | **`khai-pao-chinese-phrasebook-${{ steps.meta.outputs.tag }}.csv`** | **Excel / Google Sheets ဇယား** — စကားလုံးနှင့် စကားစုအားလုံးကို ဇယားဖြင့် ကြည့်/ပရင့်ထုတ်ရန် (UTF-8)။ |
-            | **`khai-pao-chinese-phrasebook-${{ steps.meta.outputs.tag }}.json`** | **JSON Database** — Developer များနှင့် အခြား app များတွင် ပြန်သုံးရန်။ |
+            | **`khai-pao-chinese-${{ steps.meta.outputs.tag }}.apk`** | **Android ဖုန်း APK (တန်းသွင်းသုံးရန်!)** — ဒေါင်းပြီးနှိပ်၍ *Install unknown apps* ခွင့်ပြုကာ Install လုပ်ပါ။ Quiz ၁၂ ခု၊ မီနူး၊ စကားလုံး ၉၅ လုံး၊ စကားပြော ၁၂၂ ကြောင်းနှင့် တရုတ်အသံထွက် **အော့ဖ်လိုင်း** အပြည့်အစုံ ပါဝင်သည်။ |
+            | **`khai-pao-chinese-offline-book-${{ steps.meta.outputs.tag }}.html`** | **၁ ချက်နှိပ် Offline စာအုပ်** — ဖုန်း/PC browser ဖြင့် တန်းဖွင့်ရှာဖတ်နိုင်သည်။ |
+            | **`khai-pao-chinese-app-${{ steps.meta.outputs.tag }}.zip`** | **ကွန်ပျူတာ Full App (+ AI Tutor)** — Zip ဖြည်ပြီး `start.bat` (Windows) သို့မဟုတ် `./start.sh` (Mac/Linux) ဖြင့် ဖွင့်ပါ။ |
+            | **`khai-pao-chinese-static-web-${{ steps.meta.outputs.tag }}.zip`** | **Website တင်ရန် (Static Web)** — Netlify / Vercel / GitHub Pages အတွက်။ |
+            | **`khai-pao-chinese-phrasebook-${{ steps.meta.outputs.tag }}.csv`** | **Excel / Google Sheets ဇယား** (UTF-8)။ |
+            | **`khai-pao-chinese-phrasebook-${{ steps.meta.outputs.tag }}.json`** | **JSON Database**။ |
 
-            ### ပါဝင်သော သင်ခန်းစာနှင့် စကားစုများ
-            - **Unit 1–4**: အစားအစာ၊ နှုတ်ဆက်စကား၊ မိသားစု၊ နိုင်ငံနှင့် မိတ်ဆက်
-            - **Unit 5–8**: အလုပ်အင်တာဗျူး၊ လစာ/OT/ခွင့်တောင်း၊ စက်ရုံဘေးကင်းရေး၊ ဈေးဝယ်/WeChat
-            - **Unit 9–12**: ခရီးသွား/လမ်းညွှန်၊ ဆေးရုံ/အရေးပေါ်၊ စားသောက်ဆိုင်၊ အိမ်ခန်းငှား/ဘဏ်/ရာသီဥတု/လူမှုရေး
-            - **စုစုပေါင်း**: ရုပ်ပုံပါ စကားလုံး **၉၅ လုံး** + လက်တွေ့သုံး စကားပြောဝါကျ **၁၂၂ ကြောင်း** + AI Role-play **၁၄ ခန်း**
+            ### ပါဝင်သော ကဏ္ဍများ
+            - **မီနူး**: အလုပ် · စားသောက် · ရောင်းဝယ် · ဆေးရုံဆေးခန်း · အရာအားလုံး · ဆက်သွယ်ရန် · အကြောင်း
+            - **Unit 1–12**: စကားလုံး **၉၅ လုံး** + လက်တွေ့စကားပြော **၁၂၂ ကြောင်း** + Pinyin အသံ ၄ မျိုး + စကားပြောလေ့ကျင့်ခန်း **၁၄ ခန်း**
+            - **ဆက်သွယ်ရန်**: `htunofficial9@gmail.com` · [Facebook](https://www.facebook.com/share/1F6WQShpdN/)
           files: |
+            out/khai-pao-chinese-${{ steps.meta.outputs.tag }}.apk
             out/khai-pao-chinese-offline-book-${{ steps.meta.outputs.tag }}.html
             out/khai-pao-chinese-app-${{ steps.meta.outputs.tag }}.zip
             out/khai-pao-chinese-static-web-${{ steps.meta.outputs.tag }}.zip

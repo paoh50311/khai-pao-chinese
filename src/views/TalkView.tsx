@@ -27,7 +27,7 @@ import { UI } from '../data/uiStrings';
 import { Bilingual, PronunciationLines } from '../components/BilingualLabel';
 import { PandaMascot } from '../components/PandaMascot';
 import { VocabIllustration } from '../components/VocabIllustration';
-import { playChineseAudio } from '../utils/audio';
+import { isAndroidApkRuntime, playChineseAudio } from '../utils/audio';
 
 interface TalkViewProps {
   langMode: LangDisplayMode;
@@ -196,7 +196,13 @@ export function TalkView({ langMode, audioEngine, onSaveCustomPhrase, onEarnXp }
         playChineseAudio(data.chinese, { speed: 'normal', engine: audioEngine, voice: tutor.voice });
       }
     } catch (err) {
-      setChatError(err instanceof Error ? err.message : 'Failed to reply.');
+      setChatError(
+        isAndroidApkRuntime()
+          ? 'အော့ဖ်လိုင်း APK တွင် AI တိုက်ရိုက်စာပြန်စနစ် မရရှိသေးပါ။ အထက်ပါ စကားပြောဥပမာများနှင့် Learn / Explore စကားစုများကို အော့ဖ်လိုင်း အပြည့်အစုံ လေ့ကျင့်နိုင်ပါသည်။'
+          : err instanceof Error
+            ? err.message
+            : 'Failed to reply.',
+      );
     } finally {
       setChatLoading(false);
     }
@@ -223,7 +229,13 @@ export function TalkView({ langMode, audioEngine, onSaveCustomPhrase, onEarnXp }
         playChineseAudio(data.chinese, { speed: 'normal', engine: audioEngine });
       }
     } catch (err) {
-      setConvError(err instanceof Error ? err.message : 'Could not generate pronunciation.');
+      setConvError(
+        isAndroidApkRuntime()
+          ? 'အော့ဖ်လိုင်း APK တွင် AI ဘာသာပြန်စနစ် မရရှိသေးပါ။ Explore စကားစုစာအုပ်တွင် စကားလုံး ၉၅ လုံးနှင့် ဝါကျ ၁၂၂ ကြောင်းကို အော့ဖ်လိုင်း ရှာဖွေနားထောင်နိုင်ပါသည်။'
+          : err instanceof Error
+            ? err.message
+            : 'Could not generate pronunciation.',
+      );
     } finally {
       setConvLoading(false);
     }

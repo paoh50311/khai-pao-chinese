@@ -1,0 +1,11 @@
+{
+  "appId": "com.khaipao.chinese",
+  "appName": "Khai Pao တရုတ်",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#FDFBF7"
+  }
+}

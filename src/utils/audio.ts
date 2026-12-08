@@ -17,11 +17,34 @@ function getAudioContext(): AudioContext | null {
   return sharedAudioCtx;
 }
 
+interface NativeAndroidTts {
+  speak: (text: string, rate: number) => void;
+  stop?: () => void;
+}
+
+function getNativeAndroidTts(): NativeAndroidTts | null {
+  if (typeof window === 'undefined') return null;
+  const bridge = (window as unknown as { AndroidTTS?: NativeAndroidTts }).AndroidTTS;
+  return bridge && typeof bridge.speak === 'function' ? bridge : null;
+}
+
+export function isAndroidApkRuntime(): boolean {
+  return getNativeAndroidTts() !== null;
+}
+
 export function stopCurrentSpeech() {
   if (activeHtmlAudio) {
     activeHtmlAudio.pause();
     activeHtmlAudio.currentTime = 0;
     activeHtmlAudio = null;
+  }
+  const nativeTts = getNativeAndroidTts();
+  if (nativeTts?.stop) {
+    try {
+      nativeTts.stop();
+    } catch {
+      // Ignore native bridge stop error
+    }
   }
   if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
     window.speechSynthesis.cancel();
@@ -30,6 +53,18 @@ export function stopCurrentSpeech() {
 
 export function speakWithBrowserTts(text: string, speed: 'normal' | 'slow' = 'normal'): Promise<void> {
   return new Promise((resolve) => {
+    const nativeTts = getNativeAndroidTts();
+    if (nativeTts) {
+      try {
+        nativeTts.speak(text, speed === 'slow' ? 0.58 : 0.92);
+      } catch {
+        // Fallback silently if Android TTS engine is unavailable
+      }
+      const approxMs = Math.min(4000, Math.max(450, text.length * (speed === 'slow' ? 320 : 190)));
+      window.setTimeout(resolve, approxMs);
+      return;
+    }
+
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
       resolve();
       return;
@@ -88,7 +123,8 @@ export async function playChineseAudio(
   const voice = options?.voice ?? 'Kore';
   const cacheKey = `${voice}:${speed}:${clean}`;
 
-  if (engine === 'browser') {
+  // Inside the standalone offline Android APK, speak immediately via native Android TextToSpeech
+  if (engine === 'browser' || isAndroidApkRuntime()) {
     await speakWithBrowserTts(clean, speed);
     return { usedEngine: 'browser' };
   }
@@ -137,7 +173,7 @@ export async function playChineseAudio(
 }
 
 export function prefetchChineseAudio(texts: string[], engine: AudioEngine) {
-  if (engine !== 'gemini') return;
+  if (engine !== 'gemini' || isAndroidApkRuntime()) return;
   const unique = Array.from(new Set(texts.map((t) => t.trim()).filter(Boolean))).slice(0, 6);
   unique.forEach((text) => {
     const cacheKey = `Kore:normal:${text}`;
