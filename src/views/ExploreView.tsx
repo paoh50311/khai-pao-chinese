@@ -8,6 +8,7 @@ import {
   Download,
   Search,
   Trash2,
+  Share2,
 } from 'lucide-react';
 import type { AudioEngine, LangDisplayMode, LessonNode, PhraseEntry, QuizQuestion } from '../types';
 import {
@@ -25,6 +26,7 @@ import { Bilingual, PronunciationLines } from '../components/BilingualLabel';
 import { VocabIllustration } from '../components/VocabIllustration';
 import { PrimerModal } from '../components/PrimerModal';
 import { playChineseAudio } from '../utils/audio';
+import { formatPhraseShareText, shareContent } from '../utils/shareDownload';
 import { MENU_CATEGORY_ITEMS, matchesMenuTopic } from '../components/AppMenuDrawer';
 
 interface ExploreViewProps {
@@ -41,6 +43,7 @@ interface ExploreViewProps {
   onMarkWordsLearned: (ids: string[]) => void;
   onStartQuickQuiz: (lesson: LessonNode) => void;
   onJumpToUnit?: (unitId: string) => void;
+  onNotify?: (message: string) => void;
 }
 
 type ExploreSubTab = 'words' | 'pinyin' | 'book' | 'schema';
@@ -91,6 +94,7 @@ export function ExploreView({
   onMarkWordsLearned,
   onStartQuickQuiz,
   onJumpToUnit,
+  onNotify,
 }: ExploreViewProps) {
   const [subTab, setSubTab] = useState<ExploreSubTab>('words');
   const [openCatId, setOpenCatId] = useState<string | null>(null);
@@ -282,7 +286,7 @@ export function ExploreView({
                 >
                   {/* Numbered Thumbnail Square */}
                   <div
-                    className="w-26 sm:w-28 shrink-0 relative flex items-center justify-center p-2"
+                    className="thumb-accent-box w-26 sm:w-28 shrink-0 relative flex items-center justify-center p-2"
                     style={{ backgroundColor: cat.accentBg }}
                   >
                     <span className="absolute top-0 left-0 px-2.5 py-0.5 rounded-br-xl bg-[#A89E94] text-white text-xs font-display italic font-bold tabular-nums">
@@ -571,6 +575,23 @@ export function ExploreView({
                       className="w-9 h-9 rounded-xl bg-[#FAF6F0] text-[#5C5047] flex items-center justify-center"
                     >
                       <Turtle className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const res = await shareContent({
+                          title: phrase.chinese.simplified,
+                          text: formatPhraseShareText(phrase),
+                        });
+                        if (res === 'copied') {
+                          onNotify?.(`"${phrase.chinese.simplified}" စကားစု ကူးယူပြီးပါပြီ!`);
+                        }
+                      }}
+                      aria-label="Share phrase"
+                      title="မျှဝေရန် (Share)"
+                      className="w-9 h-9 rounded-xl bg-[#EAF8F0] text-[#217845] flex items-center justify-center"
+                    >
+                      <Share2 className="w-4 h-4" />
                     </button>
                     {phrase.isCustom && (
                       <button

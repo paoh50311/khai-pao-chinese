@@ -1,6 +1,32 @@
-import type { PhraseEntry, UserProgress } from '../types';
+import type { PhraseEntry, ThemeMode, UserProgress } from '../types';
 
 const STORAGE_KEY = 'khai_pao_chinese_progress_v1';
+const THEME_STORAGE_KEY = 'khai_pao_theme';
+
+export function loadTheme(): ThemeMode {
+  if (typeof window === 'undefined') return 'light';
+  try {
+    const raw = window.localStorage.getItem(THEME_STORAGE_KEY);
+    if (raw === 'dark' || raw === 'light') return raw;
+  } catch {
+    // Ignore storage read errors
+  }
+  return 'light';
+}
+
+export function saveTheme(theme: ThemeMode) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    // Ignore storage write errors
+  }
+  document.documentElement.classList.toggle('dark', theme === 'dark');
+  const meta = document.getElementById('theme-color-meta');
+  if (meta) {
+    meta.setAttribute('content', theme === 'dark' ? '#161210' : '#FDFBF7');
+  }
+}
 
 export function todayKey(): string {
   const d = new Date();

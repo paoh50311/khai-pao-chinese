@@ -4,6 +4,8 @@ export type NavTab = 'learn' | 'talk' | 'explore' | 'profile';
 
 export type AudioEngine = 'gemini' | 'browser';
 
+export type ThemeMode = 'light' | 'dark';
+
 export interface BilingualText {
   pao: string; // Pa'O text (ပအိုဝ်ႏစာ)
   my: string;  // Burmese text (မြန်မာစာ)

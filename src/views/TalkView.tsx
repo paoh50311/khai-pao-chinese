@@ -569,7 +569,7 @@ export function TalkView({ langMode, audioEngine, onSaveCustomPhrase, onEarnXp }
                       type="button"
                       onClick={() => startScenario(sc)}
                       style={{ backgroundColor: sc.bgTint }}
-                      className="rounded-2xl p-5 text-left border border-black/5 hover:border-[#F59E2D] transition-all active:scale-[0.99] flex flex-col justify-between min-h-[176px]"
+                      className="scenario-card-surface rounded-2xl p-5 text-left border border-black/5 hover:border-[#F59E2D] transition-all active:scale-[0.99] flex flex-col justify-between min-h-[176px]"
                     >
                       <div className="w-16 h-16 rounded-full bg-white flex items-center justify-center shadow-xs mb-4">
                         <VocabIllustration name={sc.avatarKey} className="w-12 h-10" />

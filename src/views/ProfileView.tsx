@@ -76,7 +76,7 @@ export function ProfileView({
     <div className="w-full max-w-5xl mx-auto pb-24 lg:pb-12">
       {/* Soft Coral-Peach Gradient Header (matching Screenshot 3) */}
       <div
-        className="px-5 lg:px-8 pt-7 pb-10 lg:rounded-3xl lg:mt-4"
+        className="profile-hero-banner px-5 lg:px-8 pt-7 pb-10 lg:rounded-3xl lg:mt-4"
         style={{
           background: 'linear-gradient(160deg, #F9B8B0 0%, #FCD6CE 55%, #FDEEE8 100%)',
         }}

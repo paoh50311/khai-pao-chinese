@@ -14,6 +14,10 @@ import {
   Menu,
   Mail,
   Info,
+  Share2,
+  Download,
+  Sun,
+  Moon,
 } from 'lucide-react';
 import type {
   AudioEngine,
@@ -21,6 +25,7 @@ import type {
   LessonNode,
   NavTab,
   PhraseEntry,
+  ThemeMode,
   UnitData,
   UserProgress,
 } from './types';
@@ -40,10 +45,13 @@ import {
   countForMenuTopic,
   type MenuTopicKey,
 } from './components/AppMenuDrawer';
+import { ShareModal, DownloadModal } from './components/ShareDownloadModals';
 import {
   createDefaultProgress,
   loadProgress,
+  loadTheme,
   saveProgress,
+  saveTheme,
   todayKey,
 } from './utils/storage';
 
@@ -78,11 +86,29 @@ export default function App() {
   const [keyPointsUnit, setKeyPointsUnit] = useState<UnitData | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [infoModal, setInfoModal] = useState<'contact' | 'about' | null>(null);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [downloadOpen, setDownloadOpen] = useState(false);
+  const [theme, setTheme] = useState<ThemeMode>(() => loadTheme());
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [exploreNav, setExploreNav] = useState<{
     subTab: 'words' | 'pinyin' | 'book' | 'schema';
     topic: string;
     nonce: number;
   } | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+  };
+
+  useEffect(() => {
+    if (!toastMsg) return;
+    const t = window.setTimeout(() => setToastMsg(null), 2400);
+    return () => window.clearTimeout(t);
+  }, [toastMsg]);
+
+  useEffect(() => {
+    saveTheme(theme);
+  }, [theme]);
 
   const handleSelectMenuTopic = (topic: MenuTopicKey) => {
     setActiveTab('explore');
@@ -195,7 +221,7 @@ export default function App() {
       {/* ========================
           DESKTOP SIDEBAR RAIL (Dark Espresso matching reference nav)
          ======================== */}
-      <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:fixed lg:inset-y-0 bg-[#231B16] text-[#F5EFE7] px-4 py-5 justify-between z-30 overflow-y-auto">
+      <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:fixed lg:inset-y-0 bg-[#231B16] chrome-rail text-[#F5EFE7] px-4 py-5 justify-between z-30 overflow-y-auto border-r border-white/5">
         <div>
           {/* Single-element Brand Lockup */}
           <div className="flex items-center gap-2.5 px-2 mb-6">
@@ -266,6 +292,28 @@ export default function App() {
 
               <div className="my-2 border-t border-white/8" />
 
+              {/* Share & Download inside Desktop Menu */}
+              <button
+                type="button"
+                onClick={() => setShareOpen(true)}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs text-[#CFC3B5] hover:bg-white/6 hover:text-white transition-colors min-h-[38px]"
+              >
+                <Share2 className="w-4 h-4 shrink-0 text-[#4CC37A]" />
+                <span className="font-myanmar truncate">
+                  {langMode === 'pao' ? 'မျှဝေႏ (Share)' : 'မျှဝေရန် (Share)'}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setDownloadOpen(true)}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-left text-xs text-[#CFC3B5] hover:bg-white/6 hover:text-white transition-colors min-h-[38px]"
+              >
+                <Download className="w-4 h-4 shrink-0 text-[#F7C948]" />
+                <span className="font-myanmar truncate">
+                  {langMode === 'pao' ? 'ဒေါင်းလုဒ် (APK)' : 'ဒေါင်းလုဒ် (Download)'}
+                </span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => setInfoModal('contact')}
@@ -286,6 +334,38 @@ export default function App() {
                   {langMode === 'pao' ? 'ဆော့ဝဲခရာႏ' : 'အကြောင်း'}
                 </span>
               </button>
+
+              {/* Light / Dark Mode Toggle inside Desktop Menu */}
+              <div className="pt-2.5">
+                <div className="grid grid-cols-2 gap-1 p-1 bg-white/8 rounded-xl" role="group" aria-label="Theme mode">
+                  <button
+                    type="button"
+                    onClick={() => setTheme('light')}
+                    aria-pressed={theme === 'light'}
+                    className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[11px] font-medium transition-colors ${
+                      theme === 'light'
+                        ? 'bg-[#F59E2D] text-[#231B16] font-bold'
+                        : 'text-[#B4A89D] hover:text-white'
+                    }`}
+                  >
+                    <Sun className="w-3.5 h-3.5" />
+                    <span>Light</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTheme('dark')}
+                    aria-pressed={theme === 'dark'}
+                    className={`flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-[11px] font-medium transition-colors ${
+                      theme === 'dark'
+                        ? 'bg-[#F59E2D] text-[#231B16] font-bold'
+                        : 'text-[#B4A89D] hover:text-white'
+                    }`}
+                  >
+                    <Moon className="w-3.5 h-3.5" />
+                    <span>Dark</span>
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -334,20 +414,24 @@ export default function App() {
       <div className="flex-1 lg:pl-64 flex flex-col min-w-0">
         {/* Compact Mobile Top Bar */}
         {activeTab !== 'profile' ? (
-          <header className="lg:hidden sticky top-0 z-30 h-13 bg-[#FDFBF7]/92 backdrop-blur-md px-3 flex items-center justify-between gap-2 border-b border-[#F2ECE3]/80">
+          <header className="lg:hidden sticky top-0 z-30 h-13 bg-[#FDFBF7]/92 backdrop-blur-md px-3 flex items-center justify-between gap-1.5 border-b border-[#F2ECE3]/80">
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setMenuOpen(true)}
                 aria-label="Open menu"
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#231B16] text-white text-xs font-myanmar font-semibold min-h-[38px] active:scale-[0.97] transition-transform"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#231B16] dark:bg-[#2B231E] dark:border dark:border-[#3A3029] text-white text-xs font-myanmar font-semibold min-h-[38px] active:scale-[0.97] transition-transform"
               >
                 <Menu className="w-4 h-4" />
                 <span>မီနူး</span>
               </button>
               <div className="flex items-center gap-1 text-[#D99B16] font-bold text-xs tabular-nums">
-                <Trophy className="w-4 h-4" />
+                <Trophy className="w-3.5 h-3.5" />
                 <span>{progress.totalXp}</span>
+              </div>
+              <div className="hidden xs:flex sm:flex items-center gap-0.5 text-[#E6633E] font-bold text-xs tabular-nums">
+                <Flame className="w-3.5 h-3.5" />
+                <span>{progress.streakDays}</span>
               </div>
             </div>
 
@@ -358,22 +442,54 @@ export default function App() {
                   langMode === 'both' ? 'pao' : langMode === 'pao' ? 'burmese' : 'both',
                 )
               }
-              className="text-xs font-myanmar font-semibold text-[#5C5047] hover:text-[#2A211B] whitespace-nowrap shrink-0 px-2.5 py-1.5 rounded-lg bg-[#F2ECE3]"
+              className="text-[11px] font-myanmar font-semibold text-[#5C5047] hover:text-[#2A211B] whitespace-nowrap shrink-0 px-2.5 py-1.5 rounded-lg bg-[#F2ECE3] min-h-[34px]"
             >
               {langMode === 'both'
-                ? 'ပအိုဝ်ႏ + မြန်မာ'
+                ? '၂ မျိုး'
                 : langMode === 'pao'
-                  ? 'ပအိုဝ်ႏစာ'
-                  : 'မြန်မာစာ'}
+                  ? 'ပအိုဝ်ႏ'
+                  : 'မြန်မာ'}
             </button>
 
-            <div className="flex items-center gap-1 text-[#E6633E] font-bold text-xs tabular-nums shrink-0 pr-1">
-              <Flame className="w-4 h-4" />
-              <span>{progress.streakDays}</span>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShareOpen(true)}
+                aria-label="Share app"
+                title="မျှဝေရန် (Share)"
+                className="w-9 h-9 rounded-xl bg-[#F2ECE3] hover:bg-[#E7DDD0] text-[#2A211B] flex items-center justify-center active:scale-[0.96] transition-transform"
+              >
+                <Share2 className="w-4 h-4 text-[#217845]" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setDownloadOpen(true)}
+                aria-label="Download app or phrasebook"
+                title="ဒေါင်းလုဒ် (Download)"
+                className="w-9 h-9 rounded-xl bg-[#FFF4E0] border border-[#F2D2A2] text-[#C9760E] flex items-center justify-center active:scale-[0.96] transition-transform"
+              >
+                <Download className="w-4 h-4" />
+              </button>
             </div>
           </header>
         ) : (
-          <div className="lg:hidden fixed top-3 right-3 z-30">
+          <div className="lg:hidden fixed top-3 right-3 z-30 flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setShareOpen(true)}
+              aria-label="Share app"
+              className="w-[38px] h-[38px] rounded-xl bg-[#231B16]/88 text-white flex items-center justify-center shadow-sm backdrop-blur-sm active:scale-[0.96] transition-transform"
+            >
+              <Share2 className="w-4 h-4 text-[#4CC37A]" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setDownloadOpen(true)}
+              aria-label="Download app or phrasebook"
+              className="w-[38px] h-[38px] rounded-xl bg-[#231B16]/88 text-white flex items-center justify-center shadow-sm backdrop-blur-sm active:scale-[0.96] transition-transform"
+            >
+              <Download className="w-4 h-4 text-[#F7C948]" />
+            </button>
             <button
               type="button"
               onClick={() => setMenuOpen(true)}
@@ -423,6 +539,7 @@ export default function App() {
                 setActiveUnitId(unitId);
                 setActiveTab('learn');
               }}
+              onNotify={showToast}
             />
           )}
 
@@ -446,7 +563,7 @@ export default function App() {
          ======================== */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#231B16] border-t border-white/10 pb-safe"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#231B16] chrome-rail border-t border-white/10 pb-safe"
       >
         <div className="grid grid-cols-4 h-16 items-center">
           {NAV_ITEMS.map((item) => {
@@ -516,10 +633,14 @@ export default function App() {
       <AppMenuDrawer
         open={menuOpen}
         langMode={langMode}
+        theme={theme}
         customPhraseCount={progress.customPhrases.length}
         activeTopic={activeTab === 'explore' ? exploreNav?.topic : undefined}
         onClose={() => setMenuOpen(false)}
         onSelectTopic={handleSelectMenuTopic}
+        onChangeTheme={setTheme}
+        onOpenShare={() => setShareOpen(true)}
+        onOpenDownload={() => setDownloadOpen(true)}
         onOpenContact={() => setInfoModal('contact')}
         onOpenAbout={() => setInfoModal('about')}
       />
@@ -531,6 +652,32 @@ export default function App() {
         onClose={() => setInfoModal(null)}
         onSwitchMode={(m) => setInfoModal(m)}
       />
+
+      {/* Share & Download Modals */}
+      <ShareModal
+        open={shareOpen}
+        langMode={langMode}
+        onClose={() => setShareOpen(false)}
+        onNotify={showToast}
+      />
+      <DownloadModal
+        open={downloadOpen}
+        langMode={langMode}
+        customPhrases={progress.customPhrases}
+        onClose={() => setDownloadOpen(false)}
+        onNotify={showToast}
+      />
+
+      {/* Inline Toast Feedback */}
+      {toastMsg && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-xl bg-[#231B16] text-white text-xs font-myanmar font-semibold shadow-lg border border-white/15 dark:border-[#F59E2D]/60 whitespace-nowrap max-w-[92vw] truncate"
+        >
+          {toastMsg}
+        </div>
+      )}
     </div>
   );
 }

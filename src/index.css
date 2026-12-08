@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Plus Jakarta Sans", "Padauk", "Noto Sans Myanmar", "Noto Sans SC", system-ui, sans-serif;
@@ -37,12 +38,32 @@
     font-family: var(--font-sans);
     scroll-behavior: smooth;
     -webkit-tap-highlight-color: transparent;
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+    --color-canvas: #161210;
+    --color-surface: #211B17;
+    --color-surface-soft: #2A221D;
+    --color-peach: #33221D;
+    --color-border-warm: #3A3029;
+    --color-border-lip: #120E0C;
+    --color-ink: #F5EFE7;
+    --color-ink-muted: #B8ACA0;
+    --color-espresso: #120E0C;
+    --color-amber-soft: #362815;
+    --color-emerald-soft: #173022;
+    --color-coral-soft: #381C1C;
+    --color-pao-ink: #5EEAD4;
+    --color-my-ink: #FBBF24;
   }
 
   body {
     background-color: var(--color-canvas);
     color: var(--color-ink);
     line-height: 1.65;
+    transition: background-color 180ms ease, color 180ms ease;
   }
 }
 
@@ -139,6 +160,246 @@
   color: #A89C90;
   border-bottom: 4px solid #E2D9CC;
   cursor: not-allowed;
+}
+
+/* =========================================================
+   Warm Espresso-Charcoal Dark Mode Surface & Contrast Map
+   ========================================================= */
+html.dark .tactile-card {
+  background-color: #221C18;
+  border-color: #3A3029;
+  border-bottom-color: #120E0C;
+}
+
+html.dark .tactile-card:hover {
+  border-color: #54453B;
+}
+
+html.dark .tactile-card-selected {
+  background-color: #362815;
+  border-color: #F59E2D;
+  border-bottom-color: #B96B0A;
+}
+
+html.dark .tactile-card-correct {
+  background-color: #163022;
+  border-color: #3BB26B;
+  border-bottom-color: #1F6E40;
+}
+
+html.dark .tactile-card-wrong {
+  background-color: #3A1B1B;
+  border-color: #E85A5A;
+  border-bottom-color: #9E2C2C;
+}
+
+html.dark .tactile-btn-disabled {
+  background-color: #2A221D;
+  color: #72655B;
+  border-bottom-color: #1A1411;
+}
+
+/* Canvas & Translucent Headers */
+html.dark .bg-\[\#FDFBF7\] { background-color: #161210; }
+html.dark .bg-\[\#FDFBF7\]\/92 { background-color: rgba(22, 18, 16, 0.92); }
+html.dark .bg-\[\#FDFBF7\]\/95 { background-color: rgba(22, 18, 16, 0.95); }
+
+/* Primary Cards */
+html.dark .bg-white { background-color: #221C18; }
+html.dark .bg-\[\#FFFBF8\] { background-color: #221C18; }
+
+/* Soft Neutral Surfaces */
+html.dark .bg-\[\#FAF6F0\],
+html.dark .bg-\[\#FAF7F2\],
+html.dark .bg-\[\#F7F2EA\],
+html.dark .bg-\[\#F6F1EA\],
+html.dark .bg-\[\#F6F0E6\],
+html.dark .bg-\[\#F4EEE4\],
+html.dark .bg-\[\#F3ECE2\],
+html.dark .bg-\[\#F2ECE3\] {
+  background-color: #2B231E;
+}
+
+html.dark .bg-\[\#EFE7DB\],
+html.dark .bg-\[\#EDE5D9\],
+html.dark .bg-\[\#ECE6DC\],
+html.dark .bg-\[\#EAE0D3\],
+html.dark .bg-\[\#EAE0D1\],
+html.dark .bg-\[\#E9E2D7\],
+html.dark .bg-\[\#E7DDD0\],
+html.dark .bg-\[\#E4DCD1\],
+html.dark .bg-\[\#DED6CA\] {
+  background-color: #352B25;
+}
+
+html.dark .hover\:bg-\[\#FAF6F0\]:hover,
+html.dark .hover\:bg-\[\#F4EEE4\]:hover,
+html.dark .hover\:bg-\[\#F2ECE3\]:hover,
+html.dark .hover\:bg-\[\#EFE7DB\]:hover,
+html.dark .hover\:bg-\[\#E7DDD0\]:hover {
+  background-color: #3B3029;
+}
+
+/* Soft Semantic Tints */
+html.dark .bg-\[\#FFF7E8\],
+html.dark .bg-\[\#FFF6E8\],
+html.dark .bg-\[\#FFF8EC\],
+html.dark .bg-\[\#FFF9F0\],
+html.dark .bg-\[\#FFF4E0\],
+html.dark .bg-\[\#FFF4DF\],
+html.dark .bg-\[\#FDEBD0\] {
+  background-color: rgba(245, 158, 45, 0.14);
+}
+
+html.dark .bg-\[\#EAF8F0\] {
+  background-color: rgba(59, 178, 107, 0.15);
+}
+
+html.dark .bg-\[\#FDEEEE\],
+html.dark .bg-\[\#F5C7C0\] {
+  background-color: rgba(232, 90, 90, 0.16);
+}
+
+html.dark .bg-\[\#FADADA\]\/70 {
+  background-color: rgba(232, 90, 90, 0.22);
+}
+
+html.dark .bg-\[\#EAF4FA\] {
+  background-color: rgba(75, 166, 232, 0.16);
+}
+
+/* Warm Espresso Borders */
+html.dark .border-\[\#E8DFD3\],
+html.dark .border-\[\#E5DBD0\],
+html.dark .border-\[\#E6DAC9\],
+html.dark .border-\[\#E3D8C8\],
+html.dark .border-\[\#E2D8CA\],
+html.dark .border-\[\#DFD5C7\],
+html.dark .border-\[\#DFD6C9\],
+html.dark .border-\[\#DDD2C3\],
+html.dark .border-\[\#D4C8B8\],
+html.dark .border-\[\#EAE2D6\],
+html.dark .border-\[\#EAE1D5\],
+html.dark .border-\[\#EAE0D2\],
+html.dark .border-\[\#E8D7CD\],
+html.dark .border-\[\#F3DDD1\],
+html.dark .border-\[\#EFE7DB\],
+html.dark .border-\[\#F0E8DC\],
+html.dark .border-\[\#F2ECE3\],
+html.dark .border-\[\#F3ECE2\] {
+  border-color: #3A3029;
+}
+
+html.dark .border-\[\#F2ECE3\]\/80 {
+  border-color: rgba(58, 48, 41, 0.85);
+}
+
+html.dark .border-\[\#F5D39D\],
+html.dark .border-\[\#F3D8AC\],
+html.dark .border-\[\#F2D5A5\],
+html.dark .border-\[\#F2D2A2\],
+html.dark .border-\[\#F2CF9B\],
+html.dark .border-\[\#F2E3C9\] {
+  border-color: rgba(245, 158, 45, 0.35);
+}
+
+html.dark .border-\[\#BCE8CE\] {
+  border-color: rgba(59, 178, 107, 0.4);
+}
+
+html.dark .border-\[\#F8C9C9\] {
+  border-color: rgba(232, 90, 90, 0.4);
+}
+
+/* Text Hierarchy */
+html.dark .text-\[\#2A211B\],
+html.dark .text-\[\#231B16\],
+html.dark .text-\[\#3A2B24\],
+html.dark .text-\[\#3A2F27\],
+html.dark .text-\[\#3C322B\],
+html.dark .text-\[\#3E332B\],
+html.dark .text-\[\#4A3B2F\],
+html.dark .text-\[\#4A3F37\] {
+  color: #F5EFE7;
+}
+
+html.dark .text-\[\#5C5047\],
+html.dark .text-\[\#5E5248\],
+html.dark .text-\[\#5C4A40\],
+html.dark .text-\[\#5E443A\],
+html.dark .text-\[\#5C3A32\],
+html.dark .text-\[\#6E6055\],
+html.dark .text-\[\#6E5448\],
+html.dark .text-\[\#6E564B\],
+html.dark .text-\[\#6E4848\] {
+  color: #CEC3B7;
+}
+
+html.dark .text-\[\#786A5F\],
+html.dark .text-\[\#8C7E71\],
+html.dark .text-\[\#8C5B4A\] {
+  color: #A99D91;
+}
+
+html.dark .hover\:text-\[\#2A211B\]:hover {
+  color: #FFFFFF;
+}
+
+/* High-contrast Semantic Accents */
+html.dark .text-\[\#0F766E\] { color: #5EEAD4; }
+html.dark .text-\[\#B45309\],
+html.dark .text-\[\#C9760E\],
+html.dark .text-\[\#C97914\],
+html.dark .text-\[\#D47E10\] { color: #FBBF24; }
+html.dark .text-\[\#217845\],
+html.dark .text-\[\#245C3B\] { color: #6EE7A8; }
+html.dark .text-\[\#C43D3D\],
+html.dark .text-\[\#9C3333\],
+html.dark .text-\[\#8C3E3E\],
+html.dark .text-\[\#D64545\] { color: #FCA5A5; }
+html.dark .text-\[\#2B76A1\] { color: #7DD3FC; }
+
+/* Keep crisp dark ink on bright amber buttons/pills */
+html.dark .bg-\[\#F59E2D\],
+html.dark .bg-\[\#F59E2D\] *,
+html.dark .tactile-btn-amber,
+html.dark .tactile-btn-amber * {
+  color: #231B16;
+}
+
+/* Inline pastel cards & hero banner overrides */
+html.dark .scenario-card-surface {
+  background-color: #221C18 !important;
+  border-color: #3A3029 !important;
+}
+
+html.dark .scenario-card-surface:hover {
+  border-color: #F59E2D !important;
+}
+
+html.dark .profile-hero-banner {
+  background: linear-gradient(160deg, #4B231D 0%, #341D19 58%, #221C18 100%) !important;
+}
+
+html.dark .thumb-accent-box {
+  filter: brightness(0.86) saturate(0.92);
+}
+
+/* Deeper Espresso Chrome in Dark Mode */
+html.dark .chrome-rail {
+  background-color: #120E0C;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* Inputs & Textareas inside Dark Mode */
+html.dark input,
+html.dark textarea {
+  color: #F5EFE7;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #8F8378;
 }
 
 .pb-safe {

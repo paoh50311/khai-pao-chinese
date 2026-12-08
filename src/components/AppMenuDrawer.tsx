@@ -14,8 +14,12 @@ import {
   ExternalLink,
   Heart,
   ChevronRight,
+  Sun,
+  Moon,
+  Share2,
+  Download,
 } from 'lucide-react';
-import type { LangDisplayMode } from '../types';
+import type { LangDisplayMode, ThemeMode } from '../types';
 import { DAILY_PHRASES } from '../data/curriculum';
 import { PandaMascot } from './PandaMascot';
 
@@ -117,10 +121,14 @@ export function countForMenuTopic(topic: MenuTopicKey, customCount = 0): number 
 interface AppMenuDrawerProps {
   open: boolean;
   langMode: LangDisplayMode;
+  theme: ThemeMode;
   customPhraseCount: number;
   activeTopic?: string;
   onClose: () => void;
   onSelectTopic: (topic: MenuTopicKey) => void;
+  onChangeTheme: (theme: ThemeMode) => void;
+  onOpenShare: () => void;
+  onOpenDownload: () => void;
   onOpenContact: () => void;
   onOpenAbout: () => void;
 }
@@ -128,10 +136,14 @@ interface AppMenuDrawerProps {
 export function AppMenuDrawer({
   open,
   langMode,
+  theme,
   customPhraseCount,
   activeTopic,
   onClose,
   onSelectTopic,
+  onChangeTheme,
+  onOpenShare,
+  onOpenDownload,
   onOpenContact,
   onOpenAbout,
 }: AppMenuDrawerProps) {
@@ -153,7 +165,7 @@ export function AppMenuDrawer({
             transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
             onClick={(e) => e.stopPropagation()}
             aria-label="မီနူး"
-            className="w-[82vw] max-w-[320px] h-full bg-[#231B16] text-[#F5EFE7] flex flex-col justify-between shadow-2xl overflow-y-auto"
+            className="w-[82vw] max-w-[320px] h-full bg-[#231B16] chrome-rail text-[#F5EFE7] flex flex-col justify-between shadow-2xl overflow-y-auto"
           >
             <div>
               {/* Drawer Header */}
@@ -228,6 +240,69 @@ export function AppMenuDrawer({
                       </button>
                     );
                   })}
+                </div>
+              </div>
+
+              {/* Theme Toggle (Light / Dark Mode) */}
+              <div className="px-3 pt-3 pb-2 mt-2 border-t border-white/10">
+                <div className="px-2.5 mb-2 text-[11px] font-myanmar font-semibold text-[#9E9185] tracking-wide">
+                  {langMode === 'pao' ? 'အရောင်ႏမုဒ် (Theme)' : 'အရောင်မုဒ် (Light / Dark)'}
+                </div>
+                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-white/8" role="group" aria-label="Theme mode">
+                  <button
+                    type="button"
+                    onClick={() => onChangeTheme('light')}
+                    aria-pressed={theme === 'light'}
+                    className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg text-xs font-myanmar font-semibold transition-colors min-h-[40px] ${
+                      theme === 'light'
+                        ? 'bg-[#F59E2D] text-[#231B16] shadow-xs'
+                        : 'text-[#CFC3B5] hover:text-white hover:bg-white/6'
+                    }`}
+                  >
+                    <Sun className="w-4 h-4 shrink-0" />
+                    <span>Light</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onChangeTheme('dark')}
+                    aria-pressed={theme === 'dark'}
+                    className={`flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-lg text-xs font-myanmar font-semibold transition-colors min-h-[40px] ${
+                      theme === 'dark'
+                        ? 'bg-[#F59E2D] text-[#231B16] shadow-xs'
+                        : 'text-[#CFC3B5] hover:text-white hover:bg-white/6'
+                    }`}
+                  >
+                    <Moon className="w-4 h-4 shrink-0" />
+                    <span>Dark</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Share & Download */}
+              <div className="px-3 pt-2 pb-1">
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenShare();
+                    }}
+                    className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-white/8 hover:bg-white/14 text-[#EAE2D8] text-xs font-myanmar font-semibold transition-colors min-h-[44px]"
+                  >
+                    <Share2 className="w-4 h-4 text-[#4CC37A] shrink-0" />
+                    <span>{langMode === 'pao' ? 'Share' : 'မျှဝေရန်'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenDownload();
+                    }}
+                    className="flex items-center justify-center gap-2 px-3 py-2.5 rounded-xl bg-white/8 hover:bg-white/14 text-[#EAE2D8] text-xs font-myanmar font-semibold transition-colors min-h-[44px]"
+                  >
+                    <Download className="w-4 h-4 text-[#F7C948] shrink-0" />
+                    <span>{langMode === 'pao' ? 'Download' : 'ဒေါင်းလုဒ်'}</span>
+                  </button>
                 </div>
               </div>
 

@@ -1,5 +1,6 @@
 package com.khaipao.chinese;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.webkit.JavascriptInterface;
@@ -26,6 +27,7 @@ public class MainActivity extends BridgeActivity {
 
         if (this.bridge != null && this.bridge.getWebView() != null) {
             this.bridge.getWebView().addJavascriptInterface(new TtsBridge(), "AndroidTTS");
+            this.bridge.getWebView().addJavascriptInterface(new ShareBridge(), "AndroidShare");
         }
     }
 
@@ -53,6 +55,26 @@ public class MainActivity extends BridgeActivity {
                 if (tts != null) {
                     tts.stop();
                 }
+            });
+        }
+    }
+
+    private class ShareBridge {
+        @JavascriptInterface
+        public void share(String title, String text) {
+            if (text == null || text.trim().isEmpty()) {
+                return;
+            }
+            final String safeTitle = (title == null || title.trim().isEmpty())
+                    ? "Khai Pao · တရုတ်စကား"
+                    : title;
+            runOnUiThread(() -> {
+                Intent sendIntent = new Intent(Intent.ACTION_SEND);
+                sendIntent.setType("text/plain");
+                sendIntent.putExtra(Intent.EXTRA_SUBJECT, safeTitle);
+                sendIntent.putExtra(Intent.EXTRA_TEXT, text);
+                Intent chooser = Intent.createChooser(sendIntent, safeTitle);
+                startActivity(chooser);
             });
         }
     }
