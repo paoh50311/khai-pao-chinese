@@ -6,6 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
-release-assets/
-out/
-android/
+/release-assets/
+/out/
+/android/

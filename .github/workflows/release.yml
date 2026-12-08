@@ -104,8 +104,9 @@ jobs:
           CI: 'true'
         run: |
           # Ensure Android SDK licenses are accepted
-          if [ -n "${ANDROID_HOME:-}" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [ -n "$SDK_DIR" ] && [ -x "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$SDK_DIR/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
           fi
 
           # Install Capacitor 6 temporarily (keeps repo & web ZIP clean)
@@ -117,7 +118,7 @@ jobs:
           npx cap copy android
 
           # Inject native Android TextToSpeech bridge for instant offline Chinese voice
-          cp scripts/android/MainActivity.java android/app/src/main/java/com/khaipao/chinese/MainActivity.java
+          cp scripts/capacitor/MainActivity.java android/app/src/main/java/com/khaipao/chinese/MainActivity.java
 
           # Configure AndroidManifest TTS query, versionCode/versionName, and warm amber icon background
           python3 - <<'PY'
