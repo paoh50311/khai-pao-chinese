@@ -23,11 +23,18 @@ jobs:
 
       - name: Resolve release tag
         id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            TAG="${{ github.event.inputs.tag }}"
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TAG="$(printf '%s' "$INPUT_TAG" | tr -cd 'A-Za-z0-9._-')"
           else
-            TAG="${GITHUB_REF_NAME}"
+            TAG="$REF_NAME"
+          fi
+          if [ -z "$TAG" ]; then
+            TAG="v1.0.0"
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "Release tag: ${TAG}"
@@ -36,14 +43,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-          cache: 'npm'
 
       - name: Install dependencies
         run: |
           if [ -f package-lock.json ]; then
-            npm ci
+            npm ci --no-audit --no-fund
           else
-            npm install
+            npm install --no-audit --no-fund --legacy-peer-deps
           fi
 
       - name: Type-check & Build web app
@@ -60,6 +66,13 @@ jobs:
         env:
           TAG: ${{ steps.meta.outputs.tag }}
         run: |
+          if ! command -v zip >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y zip
+          fi
+
+          # Remove private chat attachment uploads before creating public release bundles
+          rm -rf dist/assets/aistudio
+
           mkdir -p out/app-bundle
           cp -r dist server.ts package.json .env.example README.md start.sh start.bat out/app-bundle/
           if [ -f package-lock.json ]; then
@@ -92,7 +105,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           name: "Khai Pao · တရုတ်စကား ${{ steps.meta.outputs.tag }}"
+          fail_on_unmatched_files: true
           generate_release_notes: true
           body: |
             ## Khai Pao · တရုတ်စကား (${{ steps.meta.outputs.tag }})
