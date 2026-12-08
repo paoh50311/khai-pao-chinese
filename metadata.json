@@ -1,0 +1,6 @@
+{
+  "name": "Khai Pao · တရုတ်စကား",
+  "description": "ခယ်ႏ-ပအိုဝ်ႏ-မြန်မာ ငဝ်းသွဉ်ထူႏဆော့ဝဲ — Interactive Chinese learning and Q&A quiz app with Pa'O and Burmese pronunciations, bilingual UI, AI tutor, and audio playback.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

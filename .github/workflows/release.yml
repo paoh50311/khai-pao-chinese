@@ -1,0 +1,121 @@
+name: Build & Publish Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release version tag (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve release tag
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ github.event.inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Release tag: ${TAG}"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install
+          fi
+
+      - name: Type-check & Build web app
+        run: |
+          npm run lint
+          npm run build
+
+      - name: Export Offline Phrasebook (HTML, JSON, CSV)
+        env:
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        run: npm run export:data
+
+      - name: Package downloadable release archives
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          mkdir -p out/app-bundle
+          cp -r dist server.ts package.json .env.example README.md start.sh start.bat out/app-bundle/
+          if [ -f package-lock.json ]; then
+            cp package-lock.json out/app-bundle/
+          fi
+          chmod +x out/app-bundle/start.sh
+
+          # 1. Ready-to-run full app ZIP (Windows / Mac / Linux / Android Termux)
+          (cd out && zip -r "khai-pao-chinese-app-${TAG}.zip" app-bundle)
+
+          # 2. Static web frontend ZIP (GitHub Pages / Netlify / Vercel)
+          (cd dist && zip -r "../out/khai-pao-chinese-static-web-${TAG}.zip" .)
+
+          # 3. Direct offline phrasebook files (1-tap open on phone or Excel)
+          cp release-assets/khai-pao-chinese-offline-book.html "out/khai-pao-chinese-offline-book-${TAG}.html"
+          cp release-assets/khai-pao-chinese-phrasebook.json "out/khai-pao-chinese-phrasebook-${TAG}.json"
+          cp release-assets/khai-pao-chinese-phrasebook.csv "out/khai-pao-chinese-phrasebook-${TAG}.csv"
+
+          # 4. SHA256 checksums
+          (cd out && sha256sum \
+            "khai-pao-chinese-offline-book-${TAG}.html" \
+            "khai-pao-chinese-app-${TAG}.zip" \
+            "khai-pao-chinese-static-web-${TAG}.zip" \
+            "khai-pao-chinese-phrasebook-${TAG}.json" \
+            "khai-pao-chinese-phrasebook-${TAG}.csv" > SHA256SUMS.txt)
+
+          ls -lh out/
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "Khai Pao · တရုတ်စကား ${{ steps.meta.outputs.tag }}"
+          generate_release_notes: true
+          body: |
+            ## Khai Pao · တရုတ်စကား (${{ steps.meta.outputs.tag }})
+            ပအိုဝ်ႏ (`ပအိုဝ်ႏအငဝ်းထန်ႏ`) နှင့် မြန်မာ (`မြန်မာအသံထွက်`) နှစ်ဘာသာဖြင့် တရုတ်စကား လေ့လာရန် ဆော့ဝဲနှင့် စကားစုစာအုပ်။
+
+            ### ဘယ်ဖိုင်ကို ဒေါင်းလုဒ်ဆွဲရမလဲ? (Easy Download Guide)
+            | ဖိုင်အမည် | အသုံးပြုပုံ |
+            | --- | --- |
+            | **`khai-pao-chinese-offline-book-${{ steps.meta.outputs.tag }}.html`** | **ဖုန်း / ကွန်ပျူတာ ၁ ချက်နှိပ်တန်းဖွင့် (No install!)** — အင်တာနက်မလိုဘဲ စကားလုံးနှင့် စကားစုအားလုံး ရှာဖတ်·အသံနားထောင်နိုင်သည်။ |
+            | **`khai-pao-chinese-app-${{ steps.meta.outputs.tag }}.zip`** | **ဆော့ဝဲအပြည့်အစုံ (Full App + AI Tutor + Quiz)** — Zip ဖြည်ပြီး Windows တွင် `start.bat` (သို့) Mac/Linux/Termux တွင် `./start.sh` နှိပ်ဖွင့်ပါ။ |
+            | **`khai-pao-chinese-static-web-${{ steps.meta.outputs.tag }}.zip`** | **Website တင်ရန် (Static Web)** — Netlify / Vercel / GitHub Pages တွင် တိုက်ရိုက်တင်သုံးနိုင်သည်။ |
+            | **`khai-pao-chinese-phrasebook-${{ steps.meta.outputs.tag }}.csv`** | **Excel / Google Sheets ဇယား** — စကားလုံးနှင့် စကားစုအားလုံးကို ဇယားဖြင့် ကြည့်/ပရင့်ထုတ်ရန် (UTF-8)။ |
+            | **`khai-pao-chinese-phrasebook-${{ steps.meta.outputs.tag }}.json`** | **JSON Database** — Developer များနှင့် အခြား app များတွင် ပြန်သုံးရန်။ |
+
+            ### ပါဝင်သော သင်ခန်းစာနှင့် စကားစုများ
+            - **Unit 1–4**: အစားအစာ၊ နှုတ်ဆက်စကား၊ မိသားစု၊ နိုင်ငံနှင့် မိတ်ဆက်
+            - **Unit 5–8**: အလုပ်အင်တာဗျူး၊ လစာ/OT/ခွင့်တောင်း၊ စက်ရုံဘေးကင်းရေး၊ ဈေးဝယ်/WeChat
+            - **Unit 9–12**: ခရီးသွား/လမ်းညွှန်၊ ဆေးရုံ/အရေးပေါ်၊ စားသောက်ဆိုင်၊ အိမ်ခန်းငှား/ဘဏ်/ရာသီဥတု/လူမှုရေး
+            - **စုစုပေါင်း**: ရုပ်ပုံပါ စကားလုံး **၉၅ လုံး** + လက်တွေ့သုံး စကားပြောဝါကျ **၁၂၂ ကြောင်း** + AI Role-play **၁၄ ခန်း**
+          files: |
+            out/khai-pao-chinese-offline-book-${{ steps.meta.outputs.tag }}.html
+            out/khai-pao-chinese-app-${{ steps.meta.outputs.tag }}.zip
+            out/khai-pao-chinese-static-web-${{ steps.meta.outputs.tag }}.zip
+            out/khai-pao-chinese-phrasebook-${{ steps.meta.outputs.tag }}.json
+            out/khai-pao-chinese-phrasebook-${{ steps.meta.outputs.tag }}.csv
+            out/SHA256SUMS.txt

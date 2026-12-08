@@ -1,0 +1,153 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", "Padauk", "Noto Sans Myanmar", "Noto Sans SC", system-ui, sans-serif;
+  --font-display: "Fraunces", "Padauk", "Noto Sans Myanmar", Georgia, serif;
+  --font-myanmar: "Padauk", "Noto Sans Myanmar", system-ui, sans-serif;
+  --font-zh: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+
+  --color-canvas: #FDFBF7;
+  --color-surface: #FFFFFF;
+  --color-surface-soft: #F7F2EA;
+  --color-peach: #FFF1E8;
+  --color-border-warm: #E8DFD3;
+  --color-border-lip: #DDD2C3;
+  --color-ink: #2A211B;
+  --color-ink-muted: #786A5F;
+  --color-espresso: #231B16;
+
+  --color-amber-brand: #F59E2D;
+  --color-amber-lip: #D47E10;
+  --color-amber-soft: #FFF7E8;
+
+  --color-emerald-brand: #3BB26B;
+  --color-emerald-lip: #288E51;
+  --color-emerald-soft: #EAF8F0;
+
+  --color-coral-brand: #E85A5A;
+  --color-coral-lip: #C43D3D;
+  --color-coral-soft: #FDEEEE;
+
+  --color-pao-ink: #0F766E;
+  --color-my-ink: #B45309;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    line-height: 1.65;
+  }
+}
+
+.font-myanmar {
+  font-family: var(--font-myanmar);
+  line-height: 1.7;
+}
+
+.font-zh {
+  font-family: var(--font-zh);
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.tactile-card {
+  background-color: #ffffff;
+  border: 1.5px solid #E8DFD3;
+  border-bottom-width: 4px;
+  border-bottom-color: #DDD2C3;
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.tactile-card:hover {
+  border-color: #D8CCBC;
+}
+
+.tactile-card:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.tactile-card-selected {
+  background-color: #FFF7E8;
+  border: 2px solid #F59E2D;
+  border-bottom-width: 4px;
+  border-bottom-color: #D47E10;
+}
+
+.tactile-card-correct {
+  background-color: #EAF8F0;
+  border: 2px solid #3BB26B;
+  border-bottom-width: 4px;
+  border-bottom-color: #288E51;
+}
+
+.tactile-card-wrong {
+  background-color: #FDEEEE;
+  border: 2px solid #E85A5A;
+  border-bottom-width: 4px;
+  border-bottom-color: #C43D3D;
+}
+
+.tactile-btn-amber {
+  background-color: #F59E2D;
+  color: #2A211B;
+  border-bottom: 4px solid #D47E10;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 120ms ease,
+    opacity 120ms ease;
+}
+
+.tactile-btn-amber:hover:not(:disabled) {
+  background-color: #F9A93D;
+}
+
+.tactile-btn-amber:active:not(:disabled) {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.tactile-btn-green {
+  background-color: #3BB26B;
+  color: #FFFFFF;
+  border-bottom: 4px solid #288E51;
+  transition: transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 120ms ease;
+}
+
+.tactile-btn-green:hover:not(:disabled) {
+  background-color: #42BE74;
+}
+
+.tactile-btn-green:active:not(:disabled) {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.tactile-btn-disabled {
+  background-color: #F1EBE2;
+  color: #A89C90;
+  border-bottom: 4px solid #E2D9CC;
+  cursor: not-allowed;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
